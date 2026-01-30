@@ -1,0 +1,145 @@
+DROP TABLE IF EXISTS LOCACAO;
+DROP TABLE IF EXISTS FILMES;
+DROP TABLE IF EXISTS CATEGORIA;
+DROP TABLE IF EXISTS CLIENTES;
+
+-- Tabela CLIENTES
+CREATE TABLE CLIENTES (
+    CLIENTE_ID INT PRIMARY KEY,
+    NOME_CLIENTE VARCHAR(100) NOT NULL,
+    ENDERECO_CLIENTE VARCHAR(50)
+);
+
+-- Tabela CATEGORIA
+CREATE TABLE CATEGORIA (
+    CATEGORIA_ID INT PRIMARY KEY,
+    NOME_CATEGORIA VARCHAR(100) NOT NULL
+);
+
+-- Tabela FILMES
+CREATE TABLE FILMES (
+    FILMES_ID INT PRIMARY KEY,
+    NOME_FILME VARCHAR(100) NOT NULL,
+    CATEGORIA_ID INT NOT NULL,
+    FOREIGN KEY (CATEGORIA_ID) REFERENCES CATEGORIA(CATEGORIA_ID)
+);
+
+-- Tabela LOCACAO
+CREATE TABLE LOCACAO (
+    id INT PRIMARY KEY,
+    id_cliente INT NOT NULL,
+    id_filme INT NOT NULL,
+    valor DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    FOREIGN KEY (id_cliente) REFERENCES CLIENTES(CLIENTE_ID),
+    FOREIGN KEY (id_filme) REFERENCES FILMES(FILMES_ID)
+);
+
+-- Dados: Categorias
+INSERT INTO CATEGORIA (CATEGORIA_ID, NOME_CATEGORIA) VALUES
+(1, 'Animação'),
+(2, 'Ação'),
+(3, 'Drama'),
+(4, 'Terror'),
+(5, 'Ficção Científica'),
+(6, 'Aventura');
+
+-- Dados: Clientes
+INSERT INTO CLIENTES (CLIENTE_ID, NOME_CLIENTE, ENDERECO_CLIENTE) VALUES
+(1, 'Neto', 'R.boaos, n 0'),
+(2, 'Betao', 'R.trouxas n,2'),
+(3, 'Valdemar', 'R.beco n,s/n'),
+(4, 'Thales', 'R.18 de agosto'),
+(5, 'Marcelo', 'R.tech'),
+(6, 'Thiago', 'R.frontend');
+
+-- Dados: Filmes
+INSERT INTO FILMES (FILMES_ID, NOME_FILME, CATEGORIA_ID) VALUES
+(1, 'Sherek', 1),
+(2, 'Matriz', 5),
+(3, 'Titanic', 3),
+(4, 'Vingadores', 2),
+(5, 'Panico', 4),
+(6, 'De volta pro futu', 5),
+(7, 'Rambo', 2),
+(8, 'Alice no pais das', 6),
+(9, 'Star wars', 5),
+(10, 'jumanji', 6);
+
+-- Dados: Locações
+INSERT INTO LOCACAO (id, id_cliente, id_filme, valor) VALUES
+(1, 1, 1, 10.00),
+(2, 1, 2, 12.00),
+(3, 2, 3, 8.00),
+(4, 3, 10, 10.00),
+(5, 4, 4, 15.00),
+(6, 4, 5, 10.00),
+(7, 4, 1, 10.00),
+(8, 5, 6, 12.00),
+(9, 5, 7, 15.00),
+(10, 5, 8, 10.00),
+(11, 5, 9, 12.00),
+(12, 5, 2, 12.00);
+
+-- 1. Filmes alugados por cada cliente
+SELECT
+    C.NOME_CLIENTE,
+    F.NOME_FILME
+FROM CLIENTES C
+JOIN LOCACAO L ON C.CLIENTE_ID = L.id_cliente
+JOIN FILMES F ON L.id_filme = F.FILMES_ID
+ORDER BY C.NOME_CLIENTE, F.NOME_FILME;
+
+-- 2. Valor total gasto por cliente (ordem decrescente)
+SELECT
+    C.CLIENTE_ID,
+    C.NOME_CLIENTE,
+    SUM(L.valor) AS TOTAL_GASTO
+FROM CLIENTES C
+JOIN LOCACAO L ON C.CLIENTE_ID = L.id_cliente
+GROUP BY C.CLIENTE_ID, C.NOME_CLIENTE
+ORDER BY TOTAL_GASTO DESC;
+
+-- 3. Quantidade de filmes por categoria
+SELECT
+    CAT.NOME_CATEGORIA,
+    COUNT(F.FILMES_ID) AS QTD_FILMES
+FROM CATEGORIA CAT
+LEFT JOIN FILMES F ON CAT.CATEGORIA_ID = F.CATEGORIA_ID
+GROUP BY CAT.NOME_CATEGORIA
+ORDER BY QTD_FILMES DESC;
+
+-- 4. Clientes que nunca alugaram filmes
+SELECT C.NOME_CLIENTE
+FROM CLIENTES C
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM LOCACAO L
+    WHERE L.id_cliente = C.CLIENTE_ID
+);
+
+-- 5. Filmes que nunca foram alugados
+SELECT F.NOME_FILME
+FROM FILMES F
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM LOCACAO L
+    WHERE L.id_filme = F.FILMES_ID
+);
+
+-- 6. Cliente que mais alugou filmes
+SELECT
+    C.NOME_CLIENTE,
+    COUNT(L.id) AS QTD_LOCACOES
+FROM CLIENTES C
+JOIN LOCACAO L ON C.CLIENTE_ID = L.id_cliente
+GROUP BY C.NOME_CLIENTE
+ORDER BY QTD_LOCACOES DESC, C.NOME_CLIENTE
+LIMIT 1;
+
+-- 7. Filmes e suas categorias
+SELECT
+    F.NOME_FILME,
+    CAT.NOME_CATEGORIA
+FROM FILMES F
+JOIN CATEGORIA CAT ON F.CATEGORIA_ID = CAT.CATEGORIA_ID
+ORDER BY F.NOME_FILME;
